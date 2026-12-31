@@ -1,0 +1,68 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}SentiScope{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <!-- NAVIGATION BAR -->
+    <nav class="navbar">
+
+        <a href="/" class="logo">
+            SentiScope<span>.</span>
+        </a>
+
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/about">About</a>
+            <a href="/analysis">Analysis</a>
+            <a href="/batch">Batch</a>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/chatbot">SentiBot</a>
+        </div>
+
+        <a href="/analysis" class="nav-button">
+            Get Started ↗
+        </a>
+
+    </nav>
+
+
+    <!-- PAGE CONTENT -->
+    <main>
+
+        {% block content %}
+        {% endblock %}
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+        <a href="/" class="logo">
+            SentiScope<span>.</span>
+        </a>
+
+        <p>
+            AI-powered sentiment analysis.
+            Turning customer feedback into insights.
+        </p>
+
+        <span>
+            © 2026 SentiScope. All rights reserved.
+        </span>
+
+    </footer>
+
+</body>
+</html>

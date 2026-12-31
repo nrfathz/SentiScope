@@ -1,0 +1,329 @@
+
+{% extends "base.html" %}
+
+{% block title %}SentiBot | SentiScope{% endblock %}
+
+{% block content %}
+
+<section class="analysis-hero">
+
+    <span class="small-label">YOUR SENTISCOPE ASSISTANT</span>
+
+    <h1>Curious about something?<br>Let's talk.</h1>
+
+    <p>
+        Ask SentiBot about sentiment analysis, the dataset,
+        machine learning or how to use SentiScope.
+    </p>
+
+</section>
+
+
+<section class="chatbot-container">
+
+    <div class="chatbot-heading">
+        <span class="small-label">SENTIBOT ASSISTANT</span>
+        <h2>How can I help you?</h2>
+        <p>Your guide to understanding and using SentiScope.</p>
+    </div>
+
+
+    <!-- CHAT WINDOW -->
+    <div class="chat-window">
+
+        <div class="chat-header">
+
+            <div class="bot-avatar">✳</div>
+
+            <div class="bot-information">
+                <h3>SentiBot</h3>
+                <span>Here to help you explore SentiScope</span>
+            </div>
+
+            <span class="bot-status">ONLINE</span>
+
+        </div>
+
+
+        <div class="chat-messages" id="chatMessages">
+
+            <div class="message bot-message">
+
+                <div class="message-avatar">✳</div>
+
+                <div class="message-content">
+                    <p>
+                        Hello! Welcome to SentiScope. I'm SentiBot,
+                        your project assistant. You can ask me about
+                        our AI system, dataset, NLP techniques or
+                        how to use the analysis features.
+                    </p>
+                    <span class="message-time">SentiBot</span>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SUGGESTED QUESTIONS -->
+        <div class="suggested-section">
+
+            <span class="small-label">SUGGESTED QUESTIONS</span>
+
+            <div class="suggested-questions">
+
+                <button onclick="askQuestion('What is SentiScope?')">
+                    What is SentiScope?
+                </button>
+
+                <button onclick="askQuestion('What is sentiment analysis?')">
+                    What is sentiment analysis?
+                </button>
+
+                <button onclick="askQuestion('What dataset does SentiScope use?')">
+                    What dataset is used?
+                </button>
+
+                <button onclick="askQuestion('What is TF-IDF?')">
+                    Explain TF-IDF
+                </button>
+
+                <button onclick="askQuestion('What preprocessing techniques are used?')">
+                    Text preprocessing
+                </button>
+
+                <button onclick="askQuestion('Which machine learning algorithms are used?')">
+                    Machine learning models
+                </button>
+
+                <button onclick="askQuestion('How does SentiScope predict sentiment?')">
+                    How does prediction work?
+                </button>
+
+                <button onclick="askQuestion('What do positive negative and neutral mean?')">
+                    Sentiment categories
+                </button>
+
+                <button onclick="askQuestion('How do I analyse a single review?')">
+                    Analyse one review
+                </button>
+
+                <button onclick="askQuestion('How do I upload a CSV file?')">
+                    Upload a CSV file
+                </button>
+
+                <button onclick="askQuestion('How can I download results?')">
+                    Download results
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- MESSAGE INPUT -->
+        <div class="chat-input-area">
+
+            <textarea
+                id="chatInput"
+                placeholder="Ask SentiBot something..."
+                rows="1"
+                maxlength="1000"
+            ></textarea>
+
+            <button
+                id="sendButton"
+                onclick="sendMessage()"
+            >
+                Send ↗
+            </button>
+
+        </div>
+
+        <p class="chat-disclaimer">
+            SentiBot provides information about the SentiScope project.
+        </p>
+
+    </div>
+
+</section>
+
+
+<script>
+
+const chatMessages = document.getElementById("chatMessages");
+const chatInput = document.getElementById("chatInput");
+const sendButton = document.getElementById("sendButton");
+
+
+function addMessage(message, sender, section = null) {
+
+    const messageRow = document.createElement("div");
+
+    messageRow.className =
+        sender === "user"
+            ? "message user-message"
+            : "message bot-message";
+
+    const avatar = document.createElement("div");
+
+    avatar.className = "message-avatar";
+
+    avatar.textContent =
+        sender === "user" ? "You" : "✳";
+
+    const content = document.createElement("div");
+
+    content.className = "message-content";
+
+    const paragraph = document.createElement("p");
+
+    paragraph.textContent = message;
+
+    content.appendChild(paragraph);
+
+
+    // Navigation guidance
+    const pageLinks = {
+        "About": {
+            url: "/about",
+            label: "Explore About SentiScope ↗"
+        },
+
+        "Analysis": {
+            url: "/analysis",
+            label: "Open Single Review Analysis ↗"
+        },
+
+        "Batch Analysis": {
+            url: "/batch",
+            label: "Open Batch Analysis ↗"
+        }
+    };
+
+    if (sender === "bot" && section && pageLinks[section]) {
+
+        const guide = document.createElement("a");
+
+        guide.href = pageLinks[section].url;
+
+        guide.className = "chat-navigation-link";
+
+        guide.textContent = pageLinks[section].label;
+
+        content.appendChild(guide);
+
+    }
+
+    const time = document.createElement("span");
+
+    time.className = "message-time";
+
+    time.textContent =
+        sender === "user" ? "You" : "SentiBot";
+
+    content.appendChild(time);
+
+    messageRow.appendChild(avatar);
+    messageRow.appendChild(content);
+
+    chatMessages.appendChild(messageRow);
+
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+}
+
+
+async function sendMessage() {
+
+    const message = chatInput.value.trim();
+
+    if (!message) {
+        return;
+    }
+
+    addMessage(message, "user");
+
+    chatInput.value = "";
+
+    sendButton.disabled = true;
+    sendButton.textContent = "...";
+
+    try {
+
+        const response = await fetch("/api/chat", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                message: message
+            })
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+
+            throw new Error(
+                data.answer || "Unable to get a response."
+            );
+
+        }
+
+        addMessage(
+            data.answer,
+            "bot",
+            data.section
+        );
+
+    } catch (error) {
+
+        addMessage(
+            "Sorry, something went wrong. Please try again.",
+            "bot"
+        );
+
+        console.error("SentiBot error:", error);
+
+    } finally {
+
+        sendButton.disabled = false;
+        sendButton.textContent = "Send ↗";
+
+        chatInput.focus();
+
+    }
+
+}
+
+
+function askQuestion(question) {
+
+    chatInput.value = question;
+
+    sendMessage();
+
+}
+
+
+chatInput.addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter" && !event.shiftKey) {
+
+        event.preventDefault();
+
+        sendMessage();
+
+    }
+
+});
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,435 @@
+
+{% extends "base.html" %}
+
+{% block title %}Batch Analysis | SentiScope{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<section class="analysis-hero">
+    <span class="small-label">BATCH SENTIMENT ANALYSIS</span>
+
+    <h1>Analyse every review.<br>Discover the bigger picture.</h1>
+
+    <p>
+        Upload your customer reviews and let SentiScope
+        analyse multiple opinions at once.
+    </p>
+</section>
+
+
+<!-- UPLOAD SECTION -->
+<section class="batch-container">
+
+    <div class="analysis-heading">
+        <span class="small-label">MULTIPLE REVIEW ANALYSIS</span>
+        <h2>Upload your dataset.</h2>
+        <p>Select a CSV file containing customer reviews.</p>
+    </div>
+
+    <div class="upload-card">
+
+        <div class="upload-icon">↥</div>
+
+        <h3>Upload your CSV file</h3>
+
+        <p>
+            Choose a CSV file with a review column such as
+            text, review, tweet or content.
+        </p>
+
+        <input
+            type="file"
+            id="csvFile"
+            accept=".csv,text/csv"
+            hidden
+        >
+
+        <label for="csvFile" class="upload-button">
+            Choose CSV File
+        </label>
+
+        <p id="fileName" class="file-name">
+            No file selected
+        </p>
+
+        <button
+            class="primary-button batch-analyse-button"
+            id="batchButton"
+            onclick="analyseBatch()"
+        >
+            Analyse All Reviews ↗
+        </button>
+
+        <p id="batchError" class="error-message"></p>
+
+    </div>
+
+
+    <!-- RESULTS -->
+    <div id="batchResults" hidden>
+
+        <div class="result-heading">
+            <span class="small-label">ANALYSIS RESULTS</span>
+            <h2>Your customer feedback at a glance.</h2>
+        </div>
+
+
+        <!-- SUMMARY CARDS -->
+        <div class="batch-stats">
+
+            <div class="batch-stat-card">
+                <span>TOTAL REVIEWS</span>
+                <h3 id="totalReviews">0</h3>
+            </div>
+
+            <div class="batch-stat-card">
+                <span>POSITIVE</span>
+                <h3 id="positiveCount">0</h3>
+            </div>
+
+            <div class="batch-stat-card">
+                <span>NEGATIVE</span>
+                <h3 id="negativeCount">0</h3>
+            </div>
+
+            <div class="batch-stat-card">
+                <span>NEUTRAL</span>
+                <h3 id="neutralCount">0</h3>
+            </div>
+
+        </div>
+
+
+        <!-- SENTIMENT DISTRIBUTION -->
+        <div class="batch-distribution">
+
+            <h3>Sentiment distribution</h3>
+
+            <div class="distribution-row">
+                <span>Positive</span>
+                <strong id="positivePercent">0%</strong>
+            </div>
+            <div class="distribution-track">
+                <div id="positiveDistribution"
+                     class="distribution-fill positive-fill"></div>
+            </div>
+
+            <div class="distribution-row">
+                <span>Negative</span>
+                <strong id="negativePercent">0%</strong>
+            </div>
+            <div class="distribution-track">
+                <div id="negativeDistribution"
+                     class="distribution-fill negative-fill"></div>
+            </div>
+
+            <div class="distribution-row">
+                <span>Neutral</span>
+                <strong id="neutralPercent">0%</strong>
+            </div>
+            <div class="distribution-track">
+                <div id="neutralDistribution"
+                     class="distribution-fill neutral-fill"></div>
+            </div>
+
+        </div>
+
+
+        <!-- RESULTS TABLE -->
+        <div class="batch-table-card">
+
+            <div class="table-heading">
+                <div>
+                    <span class="small-label">REVIEW BREAKDOWN</span>
+                    <h3>Individual predictions</h3>
+                </div>
+
+                <button
+                    class="secondary-button download-button"
+                    onclick="downloadResults()"
+                >
+                    Download CSV ↓
+                </button>
+            </div>
+
+            <div class="table-wrapper">
+
+                <table class="results-table">
+
+                    <thead>
+                        <tr>
+                            <th>Customer Review</th>
+                            <th>Sentiment</th>
+                            <th>Probability</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="resultsTableBody"></tbody>
+
+                </table>
+
+            </div>
+
+            <p id="tableInfo" class="table-info"></p>
+
+        </div>
+
+        <button class="secondary-button" onclick="resetBatch()">
+            Analyse Another File ↗
+        </button>
+
+    </div>
+
+
+    <div class="analysis-note">
+        <span>NOTE</span>
+        <p>
+            SentiScope is trained using airline-related tweets.
+            Predictions for unrelated review topics may be less reliable.
+        </p>
+    </div>
+
+</section>
+
+
+<script>
+
+let currentResults = [];
+
+const csvFile = document.getElementById("csvFile");
+
+csvFile.addEventListener("change", function () {
+
+    if (this.files.length > 0) {
+        document.getElementById("fileName").textContent =
+            this.files[0].name;
+    } else {
+        document.getElementById("fileName").textContent =
+            "No file selected";
+    }
+
+});
+
+
+async function analyseBatch() {
+
+    const file = csvFile.files[0];
+
+    const button = document.getElementById("batchButton");
+    const error = document.getElementById("batchError");
+
+    error.textContent = "";
+
+    if (!file) {
+        error.textContent = "Please select a CSV file first.";
+        return;
+    }
+
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+        error.textContent = "Please upload a valid CSV file.";
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    button.disabled = true;
+    button.textContent = "Analysing reviews...";
+
+    try {
+
+        const response = await fetch("/api/analyze-csv", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Batch analysis failed.");
+        }
+
+        currentResults = data.results;
+
+        const summary = data.summary;
+
+        localStorage.setItem(
+    "sentiscopeBatchData",
+    JSON.stringify({
+        summary: summary,
+        date: new Date().toLocaleString()
+    })
+);
+
+        document.getElementById("totalReviews").textContent =
+            summary.total;
+
+        document.getElementById("positiveCount").textContent =
+            summary.positive;
+
+        document.getElementById("negativeCount").textContent =
+            summary.negative;
+
+        document.getElementById("neutralCount").textContent =
+            summary.neutral;
+
+
+        const categories = [
+            {
+                name: "positive",
+                value: summary.positive_percentage
+            },
+            {
+                name: "negative",
+                value: summary.negative_percentage
+            },
+            {
+                name: "neutral",
+                value: summary.neutral_percentage
+            }
+        ];
+
+        categories.forEach(function (item) {
+
+            document.getElementById(
+                item.name + "Percent"
+            ).textContent = item.value.toFixed(2) + "%";
+
+            document.getElementById(
+                item.name + "Distribution"
+            ).style.width = item.value + "%";
+
+        });
+
+
+        // Display individual results
+        const tableBody = document.getElementById("resultsTableBody");
+
+        tableBody.replaceChildren();
+
+        currentResults.forEach(function (item) {
+
+            const row = document.createElement("tr");
+
+            const reviewCell = document.createElement("td");
+            reviewCell.textContent = item["Customer Review"];
+
+            const sentimentCell = document.createElement("td");
+
+            const sentimentBadge = document.createElement("span");
+            const sentiment = item["Predicted Sentiment"];
+
+            sentimentBadge.textContent = sentiment;
+            sentimentBadge.className =
+                "sentiment-badge " + sentiment.toLowerCase();
+
+            sentimentCell.appendChild(sentimentBadge);
+
+            const probabilityCell = document.createElement("td");
+
+            probabilityCell.textContent =
+                Number(item["Prediction Probability (%)"]).toFixed(2) + "%";
+
+            row.appendChild(reviewCell);
+            row.appendChild(sentimentCell);
+            row.appendChild(probabilityCell);
+
+            tableBody.appendChild(row);
+
+        });
+
+        document.getElementById("tableInfo").textContent =
+            "Showing " + currentResults.length + " analysed reviews.";
+
+        document.getElementById("batchResults").hidden = false;
+
+        document.getElementById("batchResults").scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+
+    } catch (err) {
+
+        error.textContent = err.message;
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "Analyse All Reviews ↗";
+
+    }
+
+}
+
+
+async function downloadResults() {
+
+    if (!currentResults.length) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch("/api/download-results", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                results: currentResults
+            })
+
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || "Download failed.");
+        }
+
+        const blob = await response.blob();
+
+        const url = window.URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "SentiScope_Analysis_Results.csv";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        window.URL.revokeObjectURL(url);
+
+    } catch (err) {
+
+        document.getElementById("batchError").textContent =
+            err.message;
+
+    }
+
+}
+
+
+function resetBatch() {
+
+    csvFile.value = "";
+
+    document.getElementById("fileName").textContent =
+        "No file selected";
+
+    document.getElementById("batchError").textContent = "";
+
+    document.getElementById("batchResults").hidden = true;
+
+    currentResults = [];
+
+}
+
+</script>
+
+{% endblock %}

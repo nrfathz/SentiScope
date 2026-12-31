@@ -1,0 +1,363 @@
+
+{% extends "base.html" %}
+
+{% block title %}Dashboard | SentiScope{% endblock %}
+
+{% block content %}
+
+<!-- DASHBOARD HERO -->
+<section class="analysis-hero">
+
+    <span class="small-label">SENTIMENT ANALYTICS</span>
+
+    <h1>Understand the bigger<br>picture.</h1>
+
+    <p>
+        Explore customer opinions through meaningful
+        sentiment statistics and visual insights.
+    </p>
+
+</section>
+
+
+<section class="dashboard-container">
+
+    <div class="dashboard-heading">
+        <span class="small-label">YOUR ANALYTICS</span>
+        <h2>Sentiment overview.</h2>
+        <p id="dashboardDescription">
+            Results from your latest batch analysis.
+        </p>
+    </div>
+
+
+    <!-- EMPTY STATE -->
+    <div id="emptyDashboard" class="empty-dashboard">
+
+        <div class="empty-icon">◷</div>
+
+        <h3>No analysis data yet.</h3>
+
+        <p>
+            Upload a CSV file and analyse your customer reviews
+            to see your dashboard statistics here.
+        </p>
+
+        <a href="/batch" class="primary-button">
+            Start Batch Analysis ↗
+        </a>
+
+    </div>
+
+
+    <!-- DASHBOARD CONTENT -->
+    <div id="dashboardContent" hidden>
+
+        <!-- KPI CARDS -->
+        <div class="dashboard-stats">
+
+            <div class="dashboard-stat-card">
+                <span>TOTAL REVIEWS</span>
+                <h3 id="dashTotal">0</h3>
+                <p>Reviews analysed</p>
+            </div>
+
+            <div class="dashboard-stat-card">
+                <span>POSITIVE REVIEWS</span>
+                <h3 id="dashPositive">0</h3>
+                <p id="dashPositivePercent">0%</p>
+            </div>
+
+            <div class="dashboard-stat-card">
+                <span>NEGATIVE REVIEWS</span>
+                <h3 id="dashNegative">0</h3>
+                <p id="dashNegativePercent">0%</p>
+            </div>
+
+            <div class="dashboard-stat-card">
+                <span>NEUTRAL REVIEWS</span>
+                <h3 id="dashNeutral">0</h3>
+                <p id="dashNeutralPercent">0%</p>
+            </div>
+
+        </div>
+
+
+        <!-- CHARTS -->
+        <div class="dashboard-charts">
+
+            <!-- DONUT CHART -->
+            <div class="dashboard-chart-card">
+
+                <span class="small-label">SENTIMENT DISTRIBUTION</span>
+
+                <h3>Overall sentiment.</h3>
+
+                <div class="donut-layout">
+
+                    <div class="donut-chart" id="sentimentDonut">
+
+                        <div class="donut-center">
+                            <strong id="donutTotal">0</strong>
+                            <span>Reviews</span>
+                        </div>
+
+                    </div>
+
+                    <div class="chart-legend">
+
+                        <div>
+                            <span class="legend-dot positive-dot"></span>
+                            Positive
+                            <strong id="legendPositive">0%</strong>
+                        </div>
+
+                        <div>
+                            <span class="legend-dot negative-dot"></span>
+                            Negative
+                            <strong id="legendNegative">0%</strong>
+                        </div>
+
+                        <div>
+                            <span class="legend-dot neutral-dot"></span>
+                            Neutral
+                            <strong id="legendNeutral">0%</strong>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- BAR CHART -->
+            <div class="dashboard-chart-card">
+
+                <span class="small-label">REVIEW COMPARISON</span>
+
+                <h3>Sentiment by category.</h3>
+
+                <div class="bar-chart">
+
+                    <div class="bar-chart-item">
+
+                        <div class="bar-value" id="barPositiveValue">
+                            0
+                        </div>
+
+                        <div class="bar-column positive-column"
+                             id="barPositive"></div>
+
+                        <span>Positive</span>
+
+                    </div>
+
+
+                    <div class="bar-chart-item">
+
+                        <div class="bar-value" id="barNegativeValue">
+                            0
+                        </div>
+
+                        <div class="bar-column negative-column"
+                             id="barNegative"></div>
+
+                        <span>Negative</span>
+
+                    </div>
+
+
+                    <div class="bar-chart-item">
+
+                        <div class="bar-value" id="barNeutralValue">
+                            0
+                        </div>
+
+                        <div class="bar-column neutral-column"
+                             id="barNeutral"></div>
+
+                        <span>Neutral</span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- INSIGHTS -->
+        <div class="insights-card">
+
+            <span class="small-label">KEY FINDING</span>
+
+            <h3 id="insightHeading">Sentiment insight</h3>
+
+            <p id="insightDescription"></p>
+
+        </div>
+
+
+        <div class="dashboard-actions">
+
+            <a href="/batch" class="primary-button">
+                Analyse Another Dataset ↗
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<script>
+
+function loadDashboard() {
+
+    const emptyState = document.getElementById("emptyDashboard");
+    const dashboard = document.getElementById("dashboardContent");
+
+    try {
+
+        const savedData = localStorage.getItem("sentiscopeBatchData");
+
+        if (!savedData) {
+            emptyState.hidden = false;
+            dashboard.hidden = true;
+            return;
+        }
+
+        const data = JSON.parse(savedData);
+
+        const summary = data.summary;
+
+        if (!summary || !summary.total) {
+            emptyState.hidden = false;
+            dashboard.hidden = true;
+            return;
+        }
+
+        emptyState.hidden = true;
+        dashboard.hidden = false;
+
+        const total = Number(summary.total);
+        const positive = Number(summary.positive);
+        const negative = Number(summary.negative);
+        const neutral = Number(summary.neutral);
+
+        const positivePercent = positive / total * 100;
+        const negativePercent = negative / total * 100;
+        const neutralPercent = neutral / total * 100;
+
+
+        // KPI CARDS
+        document.getElementById("dashTotal").textContent = total;
+
+        document.getElementById("dashPositive").textContent = positive;
+
+        document.getElementById("dashNegative").textContent = negative;
+
+        document.getElementById("dashNeutral").textContent = neutral;
+
+        document.getElementById("dashPositivePercent").textContent =
+            positivePercent.toFixed(2) + "% of reviews";
+
+        document.getElementById("dashNegativePercent").textContent =
+            negativePercent.toFixed(2) + "% of reviews";
+
+        document.getElementById("dashNeutralPercent").textContent =
+            neutralPercent.toFixed(2) + "% of reviews";
+
+
+        // DONUT CHART
+        document.getElementById("donutTotal").textContent = total;
+
+        document.getElementById("legendPositive").textContent =
+            positivePercent.toFixed(1) + "%";
+
+        document.getElementById("legendNegative").textContent =
+            negativePercent.toFixed(1) + "%";
+
+        document.getElementById("legendNeutral").textContent =
+            neutralPercent.toFixed(1) + "%";
+
+        const positiveEnd = positivePercent;
+        const negativeEnd = positiveEnd + negativePercent;
+
+        document.getElementById("sentimentDonut").style.background =
+            `conic-gradient(
+                #669b7c 0% ${positiveEnd}%,
+                #bc7770 ${positiveEnd}% ${negativeEnd}%,
+                #aaa49a ${negativeEnd}% 100%
+            )`;
+
+
+        // BAR CHART
+        const maxValue = Math.max(positive, negative, neutral, 1);
+
+        const barHeight = value => (value / maxValue * 170);
+
+        document.getElementById("barPositive").style.height =
+            barHeight(positive) + "px";
+
+        document.getElementById("barNegative").style.height =
+            barHeight(negative) + "px";
+
+        document.getElementById("barNeutral").style.height =
+            barHeight(neutral) + "px";
+
+        document.getElementById("barPositiveValue").textContent = positive;
+
+        document.getElementById("barNegativeValue").textContent = negative;
+
+        document.getElementById("barNeutralValue").textContent = neutral;
+
+
+        // KEY FINDING
+        let highestName;
+        let highestValue;
+
+        if (positive >= negative && positive >= neutral) {
+            highestName = "Positive";
+            highestValue = positivePercent;
+        } else if (negative >= neutral) {
+            highestName = "Negative";
+            highestValue = negativePercent;
+        } else {
+            highestName = "Neutral";
+            highestValue = neutralPercent;
+        }
+
+        document.getElementById("insightHeading").textContent =
+            highestName + " sentiment leads.";
+
+        document.getElementById("insightDescription").textContent =
+            highestName + " sentiment represents " +
+            highestValue.toFixed(2) +
+            "% of the analysed reviews. This is the largest sentiment category in your latest dataset.";
+
+
+        if (data.date) {
+            document.getElementById("dashboardDescription").textContent =
+                "Latest batch analysis · " + data.date;
+        }
+
+    } catch (error) {
+
+        console.error("Dashboard loading error:", error);
+
+        emptyState.hidden = false;
+        dashboard.hidden = true;
+
+    }
+
+}
+
+loadDashboard();
+
+</script>
+
+{% endblock %}

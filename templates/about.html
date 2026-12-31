@@ -1,0 +1,373 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+About | SentiScope
+{% endblock %}
+
+{% block content %}
+
+<!-- ABOUT HERO -->
+<section class="about-hero">
+
+    <span class="small-label">GET TO KNOW SENTISCOPE</span>
+
+    <h1>
+        Turning customer<br>
+        opinions into insights.
+    </h1>
+
+    <p>
+        Discover how Natural Language Processing and Machine Learning
+        help SentiScope understand customer feedback.
+    </p>
+
+</section>
+
+
+<!-- PROJECT INTRODUCTION -->
+<section class="about-intro">
+
+    <div class="about-label">
+        <span class="small-label">01 — INTRODUCTION</span>
+    </div>
+
+    <div class="about-content">
+
+        <h2>What is SentiScope?</h2>
+
+        <p>
+            SentiScope is an AI-powered sentiment analysis system
+            developed to analyse customer reviews using Natural
+            Language Processing (NLP) and Machine Learning.
+        </p>
+
+        <p>
+            The system identifies the opinions expressed in text
+            and classifies them into three categories:
+            Positive, Negative and Neutral.
+        </p>
+
+    </div>
+
+</section>
+
+
+<!-- OBJECTIVES -->
+<section class="objectives-section">
+
+    <span class="small-label">02 — OUR PURPOSE</span>
+
+    <h2>What we aim to achieve.</h2>
+
+    <div class="objectives-grid">
+
+        <div class="objective-card">
+            <span>01</span>
+            <h3>Analyse Text</h3>
+            <p>
+                Apply NLP techniques to process and understand
+                customer reviews.
+            </p>
+        </div>
+
+        <div class="objective-card">
+            <span>02</span>
+            <h3>Predict Sentiment</h3>
+            <p>
+                Use machine learning to classify reviews into
+                three sentiment categories.
+            </p>
+        </div>
+
+        <div class="objective-card">
+            <span>03</span>
+            <h3>Generate Insights</h3>
+            <p>
+                Present sentiment results in a clear and
+                understandable format.
+            </p>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- DATASET -->
+<section class="dataset-section">
+
+    <span class="small-label">03 — DATASET INFORMATION</span>
+
+    <h2>Understanding the data.</h2>
+
+    <p class="section-description">
+        SentiScope uses the Twitter US Airline Sentiment dataset
+        obtained from Kaggle.
+    </p>
+
+    <div class="dataset-stat">
+
+        <div class="dataset-number">
+            14,640
+        </div>
+
+        <p>Total records in the dataset</p>
+
+    </div>
+
+    <div class="sentiment-data-grid">
+
+        <div class="data-card">
+            <span>NEGATIVE</span>
+            <h3>9,178</h3>
+            <p>Customer tweets</p>
+        </div>
+
+        <div class="data-card">
+            <span>NEUTRAL</span>
+            <h3>3,099</h3>
+            <p>Customer tweets</p>
+        </div>
+
+        <div class="data-card">
+            <span>POSITIVE</span>
+            <h3>2,363</h3>
+            <p>Customer tweets</p>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- NLP PREPROCESSING -->
+<section class="method-section">
+
+    <span class="small-label">04 — TEXT PREPROCESSING</span>
+
+    <h2>Preparing text for analysis.</h2>
+
+    <p class="section-description">
+        Before sentiment prediction, the text undergoes
+        several preprocessing steps.
+    </p>
+
+    <div class="method-list">
+
+        <div class="method-item">
+            <span>01</span>
+            <div>
+                <h3>Lowercase Conversion</h3>
+                <p>Convert text into lowercase letters.</p>
+            </div>
+        </div>
+
+        <div class="method-item">
+            <span>02</span>
+            <div>
+                <h3>URL and Username Removal</h3>
+                <p>Remove website links and user mentions.</p>
+            </div>
+        </div>
+
+        <div class="method-item">
+            <span>03</span>
+            <div>
+                <h3>Tokenisation</h3>
+                <p>Break text into individual words or tokens.</p>
+            </div>
+        </div>
+
+        <div class="method-item">
+            <span>04</span>
+            <div>
+                <h3>Stopword Removal</h3>
+                <p>Remove common words that provide limited information.</p>
+            </div>
+        </div>
+
+        <div class="method-item">
+            <span>05</span>
+            <div>
+                <h3>Negation Preservation</h3>
+                <p>Preserve important words such as not and never.</p>
+            </div>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- FEATURE EXTRACTION -->
+<section class="feature-method-section">
+
+    <span class="small-label">05 — FEATURE EXTRACTION</span>
+
+    <h2>Converting words into numbers.</h2>
+
+    <p>
+        SentiScope uses Term Frequency-Inverse Document Frequency
+        (TF-IDF) to transform text into numerical features that
+        can be processed by machine learning algorithms.
+    </p>
+
+    <div class="method-highlight">
+
+        <div>
+            <span class="small-label">FEATURE REPRESENTATION</span>
+            <h3>Unigrams + Bigrams</h3>
+            <p>
+                The system considers individual words and
+                two-word combinations to represent customer reviews.
+            </p>
+        </div>
+
+        <div class="tfidf-symbol">TF<br>·<br>IDF</div>
+
+    </div>
+
+</section>
+
+
+<!-- MACHINE LEARNING -->
+<section class="models-section">
+
+    <span class="small-label">06 — MACHINE LEARNING</span>
+
+    <h2>Two models. One goal.</h2>
+
+    <p class="section-description">
+        SentiScope implements and compares two machine learning
+        algorithms for sentiment classification.
+    </p>
+
+    <div class="models-grid">
+
+        <div class="model-card">
+
+            <span>MODEL 01</span>
+
+            <h3>Multinomial Naive Bayes</h3>
+
+            <p>
+                A probabilistic classification algorithm that
+                predicts sentiment based on the extracted
+                text features.
+            </p>
+
+        </div>
+
+        <div class="model-card">
+
+            <span>MODEL 02</span>
+
+            <h3>Softmax Logistic Regression</h3>
+
+            <p>
+                A classification algorithm that estimates
+                probabilities across multiple sentiment
+                categories.
+            </p>
+
+        </div>
+
+    </div>
+
+    <p class="evaluation-note">
+        Both models are evaluated using accuracy, precision,
+        recall and F1-score. Multinomial Naive Bayes was selected
+        based on macro F1-score.
+    </p>
+
+</section>
+
+
+<!-- WORKFLOW -->
+<section class="about-workflow">
+
+    <span class="small-label">07 — SYSTEM WORKFLOW</span>
+
+    <h2>How SentiScope works.</h2>
+
+    <div class="workflow-grid">
+
+        <div class="workflow-item">
+            <span>01</span>
+            <h3>Input</h3>
+            <p>Customer enters or uploads reviews.</p>
+        </div>
+
+        <div class="workflow-item">
+            <span>02</span>
+            <h3>Preprocessing</h3>
+            <p>Text is cleaned and prepared.</p>
+        </div>
+
+        <div class="workflow-item">
+            <span>03</span>
+            <h3>Feature Extraction</h3>
+            <p>TF-IDF transforms text into features.</p>
+        </div>
+
+        <div class="workflow-item">
+            <span>04</span>
+            <h3>Classification</h3>
+            <p>The trained model predicts sentiment.</p>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- TECHNOLOGIES -->
+<section class="technology-section">
+
+    <span class="small-label">08 — TECHNOLOGIES</span>
+
+    <h2>Tools behind the system.</h2>
+
+    <div class="technology-list">
+
+        <span>Python</span>
+        <span>Pandas</span>
+        <span>NumPy</span>
+        <span>Scikit-learn</span>
+        <span>Joblib</span>
+        <span>Matplotlib</span>
+        <span>Flask</span>
+        <span>HTML & CSS</span>
+
+    </div>
+
+</section>
+
+
+<!-- LIMITATION -->
+<section class="limitation-section">
+
+    <span class="small-label">09 — PROJECT SCOPE</span>
+
+    <h2>Understanding the limitations.</h2>
+
+    <p>
+        SentiScope is trained using airline-related tweets.
+        Its predictions may be less reliable when analysing
+        reviews from unrelated industries or domains.
+    </p>
+
+    <p>
+        The prediction probability represents the model's
+        estimated probability and does not guarantee that
+        a prediction is correct.
+    </p>
+
+    <a href="/analysis" class="primary-button">
+        Try SentiScope ↗
+    </a>
+
+</section>
+
+{% endblock %}

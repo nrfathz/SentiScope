@@ -31,21 +31,26 @@ app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
 def home():
     return render_template("index.html")
 
+
 @app.route("/about")
 def about():
     return render_template("about.html")
+
 
 @app.route("/analysis")
 def analysis():
     return render_template("analysis.html")
 
+
 @app.route("/batch")
 def batch():
     return render_template("batch.html")
 
+
 @app.route("/dashboard")
 def dashboard():
     return render_template("dashboard.html")
+
 
 @app.route("/chatbot")
 def chatbot_page():
@@ -56,40 +61,115 @@ def chatbot_page():
 # 3. SINGLE REVIEW SENTIMENT ANALYSIS
 # =====================================================
 
-
 @app.route("/api/analyze", methods=["POST"])
 def analyze_review():
 
     try:
+
         data = request.get_json(silent=True) or {}
 
-        review = data.get("review", "").strip()
+        review = data.get("review", "")
 
-        if not review:
+        # Ensure input is text
+        if not isinstance(review, str):
             return jsonify({
                 "success": False,
-                "message": "Please enter a customer review."
+                "message": "Invalid input. Please enter a text review."
             }), 400
 
-        # Get prediction dictionary from predict.py
+        review = review.strip()
+
+        # ---------------------------------------------
+        # VALIDATION 1: Empty input
+        # ---------------------------------------------
+
+        if not review:
+
+            return jsonify({
+                "success": False,
+                "message": "Please enter a customer review before analysing."
+            }), 400
+
+        # ---------------------------------------------
+        # VALIDATION 2: Input length
+        # ---------------------------------------------
+
+        if len(review) > 10000:
+
+            return jsonify({
+                "success": False,
+                "message": "Your review is too long. Maximum 10,000 characters allowed."
+            }), 400
+
+        # ---------------------------------------------
+        # VALIDATION 3: Letters must be present
+        # ---------------------------------------------
+
+        if not any(char.isalpha() for char in review):
+
+            return jsonify({
+                "success": False,
+                "message": "Invalid input. Please enter a review containing words, not only numbers or symbols."
+            }), 400
+
+        # ---------------------------------------------
+        # VALIDATION 4: Recognisable vocabulary
+        # ---------------------------------------------
+
+        features = tfidf.transform([review])
+
+        if features.nnz == 0:
+
+            return jsonify({
+                "success": False,
+                "message": (
+                    "We couldn't recognise meaningful words in your review. "
+                    "Please enter a proper customer review."
+                )
+            }), 400
+
+        # ---------------------------------------------
+        # VALIDATION 5: Minimum meaningful word check
+        # ---------------------------------------------
+
+        words = review.split()
+
+        if len(words) < 2:
+
+            return jsonify({
+                "success": False,
+                "message": "Please enter a complete review with at least two words."
+            }), 400
+
+        # ---------------------------------------------
+        # SENTIMENT PREDICTION
+        # ---------------------------------------------
+
         prediction_result = predict_sentiment(review)
 
         sentiment = prediction_result["sentiment"]
+
         confidence = prediction_result["confidence"]
+
         probabilities = prediction_result["probabilities"]
 
-        # Format probability labels for the website
         formatted_probabilities = {
             str(key).capitalize(): float(value)
             for key, value in probabilities.items()
         }
 
         return jsonify({
+
             "success": True,
+
             "review": review,
+
             "sentiment": str(sentiment).capitalize(),
+
             "confidence": float(confidence),
+
             "probabilities": formatted_probabilities
+
         })
 
     except Exception as error:
@@ -97,10 +177,12 @@ def analyze_review():
         print("Prediction error:", error)
 
         return jsonify({
-            "success": False,
-            "message": str(error)
-        }), 500
 
+            "success": False,
+
+            "message": "Something went wrong during analysis. Please try again."
+
+        }), 500
 
 
 # =====================================================
@@ -113,6 +195,7 @@ def analyze_csv():
     try:
 
         if "file" not in request.files:
+
             return jsonify({
                 "success": False,
                 "message": "Please upload a CSV file."
@@ -121,25 +204,28 @@ def analyze_csv():
         file = request.files["file"]
 
         if file.filename == "":
+
             return jsonify({
                 "success": False,
                 "message": "No file selected."
             }), 400
 
         if not file.filename.lower().endswith(".csv"):
+
             return jsonify({
                 "success": False,
                 "message": "Only CSV files are supported."
             }), 400
 
-        # Read uploaded CSV
         try:
             df = pd.read_csv(file, encoding="utf-8-sig")
+
         except UnicodeDecodeError:
+
             file.stream.seek(0)
+
             df = pd.read_csv(file, encoding="latin-1")
 
-        # Identify review column
         possible_columns = [
             "text",
             "review",
@@ -149,7 +235,6 @@ def analyze_csv():
             "message"
         ]
 
-        # Match column names without case sensitivity
         column_lookup = {
             str(column).strip().lower(): column
             for column in df.columns
@@ -160,7 +245,9 @@ def analyze_csv():
         for column in possible_columns:
 
             if column in column_lookup:
+
                 review_column = column_lookup[column]
+
                 break
 
         if review_column is None:
@@ -174,10 +261,11 @@ def analyze_csv():
                 )
             }), 400
 
-        # Clean empty reviews
         df = df.dropna(subset=[review_column]).copy()
 
-        df[review_column] = df[review_column].astype(str).str.strip()
+        df[review_column] = (
+            df[review_column].astype(str).str.strip()
+        )
 
         df = df[df[review_column] != ""]
 
@@ -190,11 +278,10 @@ def analyze_csv():
 
         reviews = df[review_column].tolist()
 
-        # TF-IDF feature extraction
         features = tfidf.transform(reviews)
 
-        # Predict sentiment
         predictions = model.predict(features)
+
         probabilities = model.predict_proba(features)
 
         classes = getattr(model, "classes_", None)
@@ -213,9 +300,12 @@ def analyze_csv():
             sentiment = str(predictions[i]).capitalize()
 
             probability_dict = {
+
                 str(classes[j]).lower():
-                    float(probabilities[i][j]) * 100
+                float(probabilities[i][j]) * 100
+
                 for j in range(len(classes))
+
             }
 
             prediction_probability = max(probabilities[i]) * 100
@@ -255,7 +345,6 @@ def analyze_csv():
 
         total = len(results)
 
-        # Sentiment summary
         summary = {
 
             "total": total,
@@ -292,11 +381,13 @@ def analyze_csv():
 
     except Exception as error:
 
+        print("Batch analysis error:", error)
+
         return jsonify({
 
             "success": False,
 
-            "message": str(error)
+            "message": "Unable to analyse the CSV file. Please check your file and try again."
 
         }), 500
 
@@ -347,11 +438,13 @@ def download_results():
 
     except Exception as error:
 
+        print("Download error:", error)
+
         return jsonify({
 
             "success": False,
 
-            "message": str(error)
+            "message": "Unable to download the results."
 
         }), 500
 
@@ -446,7 +539,6 @@ def chatbot_response(message):
 
     question = message.lower().strip()
 
-    # SentiScope information
     if any(word in question for word in [
         "what is sentiscope",
         "about sentiscope",
@@ -456,13 +548,11 @@ def chatbot_response(message):
         answer = chatbot_knowledge["sentiscope"]
         section = "About"
 
-    # Sentiment analysis
     elif "sentiment analysis" in question:
 
         answer = chatbot_knowledge["sentiment_analysis"]
         section = "About"
 
-    # Dataset
     elif any(word in question for word in [
         "dataset", "data set", "kaggle"
     ]):
@@ -470,13 +560,11 @@ def chatbot_response(message):
         answer = chatbot_knowledge["dataset"]
         section = "About"
 
-    # TF-IDF
     elif "tf-idf" in question or "tf idf" in question:
 
         answer = chatbot_knowledge["tfidf"]
         section = "About"
 
-    # Preprocessing
     elif any(word in question for word in [
         "preprocessing", "clean text", "cleaning"
     ]):
@@ -484,7 +572,6 @@ def chatbot_response(message):
         answer = chatbot_knowledge["preprocessing"]
         section = "About"
 
-    # Machine learning algorithms
     elif any(word in question for word in [
         "algorithm", "algorithms", "machine learning model"
     ]):
@@ -492,7 +579,6 @@ def chatbot_response(message):
         answer = chatbot_knowledge["algorithms"]
         section = "About"
 
-    # Prediction process
     elif any(word in question for word in [
         "how does", "how do you predict", "prediction process"
     ]):
@@ -500,7 +586,6 @@ def chatbot_response(message):
         answer = chatbot_knowledge["prediction"]
         section = "About"
 
-    # Sentiment categories
     elif any(word in question for word in [
         "positive", "negative", "neutral", "meaning"
     ]):
@@ -508,16 +593,16 @@ def chatbot_response(message):
         answer = chatbot_knowledge["sentiment_categories"]
         section = "Analysis"
 
-    # Single review
     elif any(word in question for word in [
-        "single review", "one review",
-        "analyse a review", "analyze a review"
+        "single review",
+        "one review",
+        "analyse a review",
+        "analyze a review"
     ]):
 
         answer = chatbot_knowledge["single_review"]
         section = "Analysis"
 
-    # Batch analysis
     elif any(word in question for word in [
         "csv", "upload", "multiple reviews", "batch"
     ]):
@@ -525,7 +610,6 @@ def chatbot_response(message):
         answer = chatbot_knowledge["batch_analysis"]
         section = "Batch Analysis"
 
-    # Download results
     elif any(word in question for word in [
         "download", "export", "save results"
     ]):
@@ -583,11 +667,13 @@ def chatbot():
 
     except Exception as error:
 
+        print("Chatbot error:", error)
+
         return jsonify({
 
             "success": False,
 
-            "answer": str(error)
+            "answer": "Sorry, something went wrong. Please try again."
 
         }), 500
 
@@ -599,9 +685,7 @@ def chatbot():
 @app.errorhandler(404)
 def page_not_found(error):
 
-    return render_template(
-        "index.html"
-    ), 404
+    return render_template("index.html"), 404
 
 
 @app.errorhandler(413)

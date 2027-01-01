@@ -2050,4 +2050,24 @@ section {
     margin-top: 25px;
 }
 
+/* ===================================
+   ANALYSIS ERROR MESSAGE
+=================================== */
+
+.error-message {
+    display: none;
+    background: #fff0ef;
+    color: #b42318;
+    border: 1px solid #f3c5c1;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-top: 18px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.error-message:not(:empty) {
+    display: block;
+}
+
 

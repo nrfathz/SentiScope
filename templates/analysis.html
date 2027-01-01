@@ -32,6 +32,8 @@
     </div>
 
 
+    <!-- REVIEW INPUT -->
+
     <div class="analysis-card">
 
         <label for="reviewInput">Your customer review</label>
@@ -204,6 +206,72 @@
         </div>
 
 
+        <!-- ======================================
+             NEW: EXPLAINABLE AI SECTION
+        ======================================= -->
+
+        <div class="explanation-card">
+
+            <span class="small-label">EXPLAINABLE AI</span>
+
+            <h3>Why this prediction?</h3>
+
+            <p class="explanation-intro">
+                Discover which words provide evidence
+                for the predicted sentiment.
+            </p>
+
+
+            <!-- SUPPORTING WORDS -->
+
+            <div class="explanation-group">
+
+                <h4>Words supporting the prediction</h4>
+
+                <p class="explanation-description">
+                    These words provide evidence favouring
+                    the predicted sentiment over the comparison class.
+                </p>
+
+                <div
+                    id="supportingWords"
+                    class="word-tags"
+                ></div>
+
+            </div>
+
+
+            <!-- OPPOSING WORDS -->
+
+            <div class="explanation-group">
+
+                <h4>Words supporting the comparison class</h4>
+
+                <p class="explanation-description">
+                    These words provide evidence favouring
+                    the alternative sentiment.
+                </p>
+
+                <div
+                    id="opposingWords"
+                    class="word-tags"
+                ></div>
+
+            </div>
+
+
+            <!-- COMPARISON INFORMATION -->
+
+            <p
+                id="explanationNote"
+                class="explanation-note"
+            ></p>
+
+        </div>
+
+
+        <!-- ANALYSE ANOTHER REVIEW -->
+
         <button
             type="button"
             class="secondary-button"
@@ -225,6 +293,8 @@
             SentiScope is trained using airline-related tweets.
             Predictions for unrelated review topics may be less reliable.
             Prediction probabilities are estimates, not guarantees.
+            Word contribution explanations show model evidence,
+            not guaranteed causes of a prediction.
         </p>
 
     </div>
@@ -245,7 +315,6 @@ reviewInput.addEventListener("input", function () {
     document.getElementById("characterCount").textContent =
         this.value.length + " / 10000 characters";
 
-    // Remove previous error when user starts typing
     document.getElementById("errorMessage").textContent = "";
 
 });
@@ -270,7 +339,103 @@ function showError(message) {
 
 
 // =====================================================
-// 3. SENTIMENT ANALYSIS
+// 3. DISPLAY EXPLAINABLE AI WORDS
+// =====================================================
+
+function displayExplanationWords(containerId, words, className) {
+
+    const container = document.getElementById(containerId);
+
+    // Clear previous words
+    container.replaceChildren();
+
+    if (!Array.isArray(words) || words.length === 0) {
+
+        const emptyMessage = document.createElement("span");
+
+        emptyMessage.className = "explanation-empty";
+
+        emptyMessage.textContent =
+            "No significant words identified.";
+
+        container.appendChild(emptyMessage);
+
+        return;
+
+    }
+
+    words.forEach(function(item) {
+
+        const tag = document.createElement("span");
+
+        tag.className = "explanation-tag " + className;
+
+        // Use textContent to safely display model-generated text
+        tag.textContent = item.word;
+
+        container.appendChild(tag);
+
+    });
+
+}
+
+
+// =====================================================
+// 4. UPDATE EXPLAINABLE AI SECTION
+// =====================================================
+
+function updateExplanation(explanation) {
+
+    const supportingWords =
+        explanation.supporting_words || [];
+
+    const opposingWords =
+        explanation.opposing_words || [];
+
+
+    // Display supporting words
+
+    displayExplanationWords(
+        "supportingWords",
+        supportingWords,
+        "supporting-tag"
+    );
+
+
+    // Display opposing words
+
+    displayExplanationWords(
+        "opposingWords",
+        opposingWords,
+        "opposing-tag"
+    );
+
+
+    // Display comparison information
+
+    const explanationNote =
+        document.getElementById("explanationNote");
+
+    if (explanation.compared_with) {
+
+        explanationNote.textContent =
+            "These word contributions are compared against the " +
+            explanation.compared_with +
+            " sentiment class.";
+
+    } else {
+
+        explanationNote.textContent =
+            explanation.message ||
+            "Word contribution information is unavailable.";
+
+    }
+
+}
+
+
+// =====================================================
+// 5. SENTIMENT ANALYSIS
 // =====================================================
 
 async function analyseReview() {
@@ -477,6 +642,13 @@ async function analyseReview() {
 
 
         // -----------------------------------------
+        // NEW: EXPLAINABLE AI
+        // -----------------------------------------
+
+        updateExplanation(data.explanation || {});
+
+
+        // -----------------------------------------
         // SHOW RESULTS
         // -----------------------------------------
 
@@ -511,7 +683,7 @@ async function analyseReview() {
 
 
 // =====================================================
-// 4. CLEAR ANALYSIS
+// 6. CLEAR ANALYSIS
 // =====================================================
 
 function clearAnalysis() {
@@ -552,6 +724,15 @@ function clearAnalysis() {
         ).style.width = "0%";
 
     });
+
+
+    // Clear Explainable AI results
+
+    document.getElementById("supportingWords").replaceChildren();
+
+    document.getElementById("opposingWords").replaceChildren();
+
+    document.getElementById("explanationNote").textContent = "";
 
 
     reviewInput.focus();

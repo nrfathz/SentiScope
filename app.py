@@ -153,6 +153,8 @@ def analyze_review():
 
         probabilities = prediction_result["probabilities"]
 
+        explanation = prediction_result["explanation"]
+
         formatted_probabilities = {
             str(key).capitalize(): float(value)
             for key, value in probabilities.items()
@@ -168,7 +170,9 @@ def analyze_review():
 
             "confidence": float(confidence),
 
-            "probabilities": formatted_probabilities
+            "probabilities": formatted_probabilities,
+
+            "explanation": explanation
 
         })
 

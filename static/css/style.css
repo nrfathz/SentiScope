@@ -2070,4 +2070,65 @@ section {
     display: block;
 }
 
+/* =====================================
+   EXPLAINABLE AI
+===================================== */
+
+.explanation-card {
+    background: #f7f6f2;
+    border-radius: 28px;
+    padding: 40px;
+    margin-top: 24px;
+}
+
+.explanation-card h3 {
+    font-size: 24px;
+    margin: 15px 0;
+    color: #222;
+}
+
+.explanation-card > p {
+    color: #777;
+    line-height: 1.7;
+}
+
+.explanation-group {
+    margin-top: 28px;
+}
+
+.explanation-group h4 {
+    font-size: 15px;
+    margin-bottom: 14px;
+}
+
+.word-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.explanation-tag {
+    display: inline-block;
+    padding: 9px 17px;
+    border-radius: 25px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.supporting-tag {
+    background: #e0eee5;
+    color: #287653;
+}
+
+.opposing-tag {
+    background: #f4e1df;
+    color: #ae514b;
+}
+
+.explanation-note {
+    margin-top: 25px;
+    font-size: 12px;
+    color: #888;
+}
+
 
